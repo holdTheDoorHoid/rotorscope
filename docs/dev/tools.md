@@ -16,6 +16,7 @@ as of commit `6651ecd` (2026-11-18); each section names the source file that is 
 | [`cc26xx-flash`](#cc26xx-flash) | Rust | Backs up and flashes a Sonoff CC2652P dongle |
 | [`check-hidden-chars.py`](#check-hidden-charspy) | Python | Fails on Unicode that can hide or reorder source text, in every tracked file |
 | [`check-image-identity.sh`](#check-image-identitysh) | Shell | Shows that firmware images hold no key and no builder details: two independent checkouts in different folders, one with decoy keys, must build identical images |
+| [`check-s3-boot.sh`](#check-s3-bootsh) | Shell | Checks that an ESP32-S3 image's start-up code reaches `main` |
 | [`check-wifi-blobs.sh`](#check-wifi-blobssh) | Shell | Checks the Espressif radio libraries carry the CVE-2025-52471 fix, and the esp-radio patch |
 | [`ci-lockfiles.sh`](#ci-lockfilessh) | Shell | The lockfile checks CI runs: every lockfile listed, current, and passed by cargo-deny |
 | [`dev-board.sh`](#dev-boardsh) | Shell | Flashes and reads boards under a per-board lock |
@@ -228,6 +229,24 @@ runs, removes everything afterwards and touches no board. Exit 0 when every imag
 
 Source: `tools/check-image-identity.sh`. Background: [Releases](release.md#how-the-bytes-are-made-the-same-everywhere)
 and docs/LINK-KEYS-DESIGN.md section 9.
+
+## check-s3-boot.sh
+
+**Purpose:** check that a built ESP32-S3 image can start. An image whose `Reset` was cut in two by
+the compiler links without an error and then resets for ever
+([patches](firmware.md#xtensa-lx-rt-esp32-s3-start-up-code)).
+
+```text
+tools/check-s3-boot.sh <elf>...
+```
+
+It disassembles `Reset` and looks for the call to `__pre_init`, the vector table set-up, and the
+calls to `__post_init` and `main`, in that order.
+
+**Reads:** the ELF files only; no board is touched. Needs `xtensa-esp32s3-elf-objdump` on `PATH`
+(`. ~/export-esp.sh`). Exit 0 when every image is whole, 1 naming each one that is not.
+
+Source: `tools/check-s3-boot.sh`. Background: `firmware/patches/README.md`.
 
 ## check-wifi-blobs.sh
 

@@ -89,7 +89,7 @@ screen  = { path = "../../crates/screen", features = ["tracker"] }
 # Words for the P4's possible-violation flags (web head; PLAN.md Phase 12).
 faarules = { path = "../../crates/faarules" }
 
-esp-hal                = { version = "~1.2.2", features = ["unstable"] }
+esp-hal                = { version = "~1.2.3", features = ["unstable"] }
 esp-rtos               = { version = "0.4.0", features = ["embassy", "esp-alloc", "esp-radio"] }
 esp-bootloader-esp-idf = { version = "0.6.0" }
 esp-alloc              = { version = "0.11.0" }
@@ -163,3 +163,6 @@ opt-level     = "s"
 # the patched copy and the radio library blobs.
 [patch.crates-io]
 esp-radio = { path = "../patches/esp-radio" }
+# Patched xtensa-lx-rt 0.23.0: without it an ESP32-S3 image links and never
+# reaches main (../patches/README.md). The RISC-V chips do not use this crate.
+xtensa-lx-rt = { path = "../patches/xtensa-lx-rt" }

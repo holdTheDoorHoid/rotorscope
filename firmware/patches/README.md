@@ -83,3 +83,45 @@ upstream's receive callback trusts the length. On any esp-radio or `esp-wifi-sys
 make the copy again from the new release, re-apply what is still needed, and record the new
 blob hashes in `tools/check-wifi-blobs.sh` only after checking their provenance (design
 section 8).
+
+## `xtensa-lx-rt` (0.23.0): ESP32-S3 start-up code
+
+Carried by the firmware that builds for the ESP32-S3: `node-wifi`, `node-ble`, `hub` and
+`rid-beacon`, each through a `[patch.crates-io]` entry in its `Cargo.toml`, together with esp-hal
+1.2.3 or later. The copy is the crates.io release with **one file changed** (`src/lib.rs`), plus
+the licence files and a `PROVENANCE.md`. The RISC-V chips do not use this crate.
+
+**Bug.** esp-hal 1.2.2 and xtensa-lx-rt 0.23.0 split start-up assembly over several `global_asm!`
+blocks and rely on the compiler emitting them in source order. rustc does not promise that, and
+current versions do not do it: five blocks in a test crate came out as 1, 3, 4, 5, 2 (esp
+toolchains 1.99.0.0 and 1.100.0.0, and stable 1.100.1 for x86-64; checked 2026-12-15). Two things
+break on the S3:
+
+1. **The image does not link** (esp-hal): `dangerous relocation: l32r: literal placed after use`.
+   A section line of its own is parted from the literals it was meant for, and they go to flash, out
+   of reach of the start-up code in RAM. **esp-hal 1.2.3 fixes this.**
+2. **The image cannot boot** (xtensa-lx-rt): `Reset` is three blocks. Its first part then runs off
+   its end into the exception handler, and the part that sets the vector table and calls
+   `__post_init` and `main` is never reached. The board resets for ever and prints nothing after
+   the bootloader's "Loaded app from partition". **No 0.23 release fixes this**; this copy does.
+
+So esp-hal 1.2.3 alone gives an image that links and cannot boot.
+
+**Fix.** Upstream's own, taken from xtensa-lx-rt 0.24.0: `Reset` is one block.
+
+**Check.** A successful link proves nothing here, so look at the image:
+
+```sh
+. ~/export-esp.sh
+tools/check-s3-boot.sh firmware/node-wifi/target/xtensa-esp32s3-none-elf/release/node-wifi
+```
+
+**Evidence** (2026-12-15, `esp` toolchain 1.100.0.0). The S3 builds of `rid-beacon`, `node-wifi` and
+`node-ble` link and pass `tools/check-s3-boot.sh`. All three boot and run on an S3 (chip revision
+v0.2), and the ten tests `tools/bench/run.py` has for one S3 and one C5 passed: 2.4 GHz Wi-Fi beacon
+and NAN, and Bluetooth legacy, extended and Long Range, each way. Images
+built earlier with esp-hal 1.2.2, the unpatched xtensa-lx-rt and only a linker-script workaround fail
+that check, and on the bench stopped after "Loaded app from partition". The S3 `hub` still does not
+link, for its known RAM overflow alone (docs/dev/gotchas.md).
+
+**When to remove.** When the firmware moves to esp-hal 1.3, which uses xtensa-lx-rt 0.24.

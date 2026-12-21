@@ -15,7 +15,8 @@ are defined in [Writing these docs](docs-style.md#say-what-is-proven-every-time)
 
 ### Versions
 
-Every firmware except `hub-p4` uses the crates.io Espressif stack: `esp-hal ~1.2.2`,
+Every firmware except `hub-p4` uses the crates.io Espressif stack: `esp-hal ~1.2.2` (`~1.2.3` where
+the firmware builds for the ESP32-S3),
 `esp-rtos 0.4.0` (with embassy), `esp-bootloader-esp-idf 0.6.0`, `esp-alloc 0.11.0`,
 `esp-backtrace 0.20.0`, `esp-println 0.18.0`, and **`esp-radio =1.0.0-beta.1`**, pinned exactly
 because beta.2 was yanked and replaced in every radio firmware by the patched copy in
@@ -704,6 +705,19 @@ decodes the beacon's Bluetooth while Wi-Fi beacons run.
 radio firmware's `Cargo.toml`. `tools/check-wifi-blobs.sh` fails if the copy differs from the
 crates.io release anywhere else, or if a lockfile does not take it. When to remove each change is
 in the patches README.
+
+### `xtensa-lx-rt/`: ESP32-S3 start-up code
+
+**What it is.** A copy of xtensa-lx-rt 0.23.0 from crates.io with one file changed. Licence as
+upstream (MIT or Apache-2.0). Carried by the firmware that builds for the S3: `node-wifi`,
+`node-ble`, `hub` and `rid-beacon`, which also need esp-hal 1.2.3 or later.
+
+**Why.** The release relies on separate `global_asm!` blocks staying in source order, and rustc
+does not keep them so. An S3 image then links and never reaches `main`. The change is upstream's
+own later fix (xtensa-lx-rt 0.24.0). The RISC-V chips do not use this crate.
+
+**How it is applied.** A `[patch.crates-io]` entry in those four `Cargo.toml` files.
+`tools/check-s3-boot.sh` checks a built image ([tools](tools.md#check-s3-bootsh)).
 
 ## Where this lives in the code
 

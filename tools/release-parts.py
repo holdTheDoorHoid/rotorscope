@@ -25,7 +25,7 @@
 #   - binary libraries (*.a) inside those crates, such as Espressif's radio libraries in
 #     esp-wifi-sys-*, with their own SHA-256 (tools/check-wifi-blobs.sh checks the radio ones
 #     against recorded hashes);
-#   - what the repository patches: esp-radio (firmware/patches/esp-radio) and, for the P4 hub,
+#   - what the repository patches: esp-radio and xtensa-lx-rt (firmware/patches/) and, for the P4 hub,
 #     esp-hal and friends (firmware/patches/esp-hal-p4-pre-v3), with the release or commit they
 #     come from;
 #   - vendored code cargo never sees: third_party/opendroneid-core-c, marked as not in the image
@@ -168,6 +168,10 @@ def patched(root_dir, rel):
         return {"from": "crates.io esp-radio 1.0.0-beta.1",
                 "from_sha256": "50247f4e91000fc87661e77254126c74acc4535f822ee247f7778807202dc938",
                 "note": "two files changed, see firmware/patches/README.md; checked by tools/check-wifi-blobs.sh"}
+    if rel == "path:firmware/patches/xtensa-lx-rt":
+        return {"from": "crates.io xtensa-lx-rt 0.23.0",
+                "from_sha256": "07933551193a68b5b0a94a7c428e9626adb559661e0f4b048ac5ec1fa4bed334",
+                "note": "one file changed (ESP32-S3 start-up code), see firmware/patches/README.md"}
     pre = "path:firmware/patches/esp-hal-p4-pre-v3/upstream/"
     if rel.startswith(pre):
         with open(os.path.join(root_dir, "firmware/patches/esp-hal-p4-pre-v3/manifest.json")) as f:

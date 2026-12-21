@@ -30,6 +30,16 @@ follows), **Read more**.
   `firmware/rid-beacon` uses it (its `[patch.crates-io]`). Remove it once upstream has a fix.
 - Read more: `firmware/patches/README.md` (with the register values before and after).
 
+**An ESP32-S3 image does not link, or links and never starts.**
+- Symptom (2026-12-14): `dangerous relocation: l32r: literal placed after use` at the final link.
+  With only that worked around, the board resets for ever and prints nothing after the
+  bootloader's "Loaded app from partition".
+- Cause: esp-hal 1.2.2 and xtensa-lx-rt 0.23.0 split start-up assembly over several `global_asm!`
+  blocks, and rustc does not emit separate blocks in source order. `Reset` was cut in two.
+- Fix: esp-hal 1.2.3 (the link) and `firmware/patches/xtensa-lx-rt` (the boot). Check an S3 image with `tools/check-s3-boot.sh`; a successful link proves nothing. In our own
+  assembly, keep what must stay together in one `global_asm!` block.
+- Read more: `firmware/patches/README.md`.
+
 **bt-hci 0.10.1 breaks every extended-advertising data command.**
 - Symptom: "Invalid HCI Command Parameters" on every LE Set Extended Advertising Data; the
   parameter, enable and clear commands succeed.
@@ -337,7 +347,8 @@ a hard rule. Read more: `BRINGUP-RESULTS.md`, `BRINGUP.md`.
 
 ## Where this lives in the code
 
-- `firmware/patches/README.md`, `firmware/patches/esp-radio/`, `firmware/patches/esp-hal-p4-pre-v3/`
+- `firmware/patches/README.md`, `firmware/patches/esp-radio/`,
+  `firmware/patches/xtensa-lx-rt/`, `firmware/patches/esp-hal-p4-pre-v3/`
 - `firmware/hub-p4/BRINGUP.md`, `firmware/hub-p4/.cargo/config.toml`
 - `firmware/node-sdr/BRINGUP.md`, `firmware/node-sdr/BRINGUP-RESULTS.md`, `firmware/node-sdr/README.md`
 - `firmware/node-wifi/README.md`, `firmware/rid-beacon/README.md`, `firmware/hub/README.md`

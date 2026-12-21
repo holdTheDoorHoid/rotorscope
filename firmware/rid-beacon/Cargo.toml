@@ -57,7 +57,7 @@ rid = { path = "../../crates/rid", features = ["encode"] }
 # same crate the receivers classify with.
 openlink = { path = "../../crates/openlink", features = ["build"] }
 
-esp-hal = { version = "~1.2.2", features = ["log-04", "unstable"] }
+esp-hal = { version = "~1.2.3", features = ["log-04", "unstable"] }
 esp-rtos = { version = "0.4.0", features = ["embassy", "esp-alloc", "esp-radio", "log-04"] }
 esp-bootloader-esp-idf = { version = "0.6.0", features = ["log-04"] }
 esp-alloc = { version = "0.11.0" }
@@ -105,3 +105,6 @@ opt-level     = 's'
 # (CVE-2025-52471 defence in depth).
 [patch.crates-io]
 esp-radio = { path = "../patches/esp-radio" }
+# Patched xtensa-lx-rt 0.23.0: without it an ESP32-S3 image links and never
+# reaches main (../patches/README.md). The RISC-V chips do not use this crate.
+xtensa-lx-rt = { path = "../patches/xtensa-lx-rt" }
